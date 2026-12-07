@@ -1,0 +1,13 @@
+{
+"name": "smart-gate-mock-server",
+"version": "1.0.0",
+"description": "Mock REST API and Serial bridge for Smart Gate Arduino testing",
+"main": "server.js",
+"scripts": {
+"start": "node server.js"
+},
+"dependencies": {
+"express": "^4.19.2",
+"serialport": "^12.0.0"
+}
+}

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Gate — Панель тестування Arduino</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    h1 { font-size: 1.25rem; }
+    h2 { font-size: 1rem; margin-bottom: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #0b1220;
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    /* Статус та віртуальний LED */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .led-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #0b1220;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .state-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .state-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Датчик відстані */
+    .dist-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .dist-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .dist-bar-wrap {
+      position: relative;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dist-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.2s, background 0.2s;
+    }
+
+    .dist-threshold-mark {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      opacity: 0.8;
+    }
+
+    /* Кнопки та інпути */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #0f172a;
+      transition: transform 0.06s, filter 0.15s;
+    }
+
+    button:hover { filter: brightness(1.18); }
+    button:active { transform: scale(0.98); }
+
+    .btn-green  { background: #14532d; border-color: #22c55e; }
+    .btn-yellow { background: #713f12; border-color: #eab308; }
+    .btn-blue   { background: #1e3a8a; border-color: #3b82f6; }
+    .btn-red    { background: #7f1d1d; border-color: #ef4444; }
+    .btn-gb     { background: linear-gradient(135deg, #14532d 50%, #1e3a8a 50%); border-color: #38bdf8; }
+    .btn-rb     { background: linear-gradient(135deg, #7f1d1d 50%, #1e3a8a 50%); border-color: #f43f5e; }
+
+    .plate-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .presets button {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Лог консолі */
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .log-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+
+    .log-line { margin-bottom: 4px; }
+    .log-time { color: #64748b; }
+    .log-TX   { color: #38bdf8; }
+    .log-RX   { color: #4ade80; }
+    .log-SYS  { color: #facc15; }
+    .log-ERR  { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Smart Gate — Тестова панель Arduino Uno</h1>
+      </div>
+      <div class="badge">
+        <span id="serialDot" class="dot"></span>
+        <span id="serialLabel">Підключення...</span>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <!-- Стан системи -->
+      <section class="card">
+        <h2>Поточний стан заліза</h2>
+        <div class="status-row">
+          <div id="ledPreview" class="led-preview"></div>
+          <div>
+            <div id="stateName" class="state-name">---</div>
+            <div id="stateDesc" class="state-desc">Очікування даних з сервера...</div>
+          </div>
+        </div>
+
+        <div class="dist-box">
+          <div class="dist-header">
+            <span>Ультразвуковий датчик (HC-SR04)</span>
+            <strong id="distValue">-- см</strong>
+          </div>
+          <div class="dist-bar-wrap">
+            <div id="distBar" class="dist-bar"></div>
+            <div id="distMark" class="dist-threshold-mark" title="Поріг спрацювання"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Симулятор камери / OCR -->
+      <section class="card">
+        <h2>Симулятор вебкамери (OCR)</h2>
+        <div class="plate-form">
+          <input id="plateInput" type="text" placeholder="BC1234AA" value="BC1234AA" />
+          <button class="btn-green" onclick="sendMockPlate()">Надіслати</button>
+        </div>
+
+        <div class="presets">
+          <button onclick="quickPlate('BC1234AA')">Дозволений (BC1234AA)</button>
+          <button onclick="quickPlate('XX9999XX')">Чужий (XX9999XX)</button>
+          <button onclick="quickPlate('UNKNOWN')">Не розпізнано (UNKNOWN)</button>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="simulateScanChk" type="checkbox" checked />
+          Спочатку увімкнути режим розпізнавання (жовтий мигає)
+        </label>
+      </section>
+    </div>
+
+    <!-- Прямі команди -->
+    <section class="card">
+      <h2>Прямі команди на Arduino</h2>
+      <div class="btn-grid">
+        <button class="btn-yellow" onclick="sendCmd('/api/gate/scan')">2. SCAN (Жовтий)</button>
+        <button class="btn-blue"   onclick="sendCmd('/api/gate/unknown')">3. UNKNOWN (Охоронцю)</button>
+        <button class="btn-red"    onclick="sendCmd('/api/gate/deny')">4. DENY (Відмова)</button>
+        <button class="btn-green"  onclick="sendCmd('/api/gate/allow')">5–8. ALLOW (Пропустити)</button>
+        <button class="btn-gb"     onclick="sendCmd('/api/gate/force-open')">FORCE OPEN (Зел-Син)</button>
+        <button class="btn-rb"     onclick="sendCmd('/api/gate/force-close')">FORCE CLOSE (Чер-Син)</button>
+        <button                    onclick="sendCmd('/api/gate/reset')">RESET (У IDLE)</button>
+        <button                    onclick="sendCmd('/api/gate/status')">Запитати STATUS</button>
+      </div>
+    </section>
+
+    <!-- Живий лог -->
+    <section class="card">
+      <div class="log-header">
+        <h2 style="margin:0;">Лог обміну (Serial / API)</h2>
+        <button style="padding:5px 10px; font-size:0.8rem;" onclick="clearLogs()">Очистити</button>
+      </div>
+      <div id="logBox" class="log-box"></div>
+    </section>
+  </div>
+
+  <script>
+    // ========================================================================
+    // ГЛОБАЛЬНІ НАЛАШТУВАННЯ ПАНЕЛІ
+    // ========================================================================
+    const UI_CONFIG = {
+      API_BASE: '',              // Порожньо = той самий хост і порт
+      POLL_INTERVAL_MS: 300,     // Частота опитування /api/status
+      OBSTACLE_THRESHOLD_CM: 5, // Має збігатися з OBSTACLE_THRESHOLD_CM в Arduino
+      DIST_MAX_SCALE_CM: 60      // Верхня межа шкали прогрес-бару (см)
+    };
+
+    const STATE_DESCRIPTIONS = {
+      IDLE:          'Очікування (нікого немає, LED вимкнено)',
+      RECOGNIZING:   'Розпізнавання номера камерою (жовтий мигає)',
+      MANUAL_REVIEW: 'Номер не розпізнано — чекає рішення охоронця (синій)',
+      ACCESS_DENIED: 'Відмова у доступі (червоний мигає + зумер)',
+      OPENING:       'Шлагбаум відкривається (зелений мигає)',
+      OPEN:          'Відкрито — чекає проїзд авто під датчиком (зелений)',
+      WAIT_CLEAR:    'Перевірка вільної зони 3 с перед закриттям (жовтий)',
+      CLOSING:       'Шлагбаум закривається з контролем перешкод (червоний)',
+      OBSTACLE:      'ПЕРЕШКОДА! Аварійний реверс стріли (фіолетовий)',
+      FORCE_OPEN:    'Примусово відкрито охоронцем (зелений-синій)',
+      FORCE_CLOSE:   'Примусово закрито / заблоковано (червоний-синій)',
+      DISCONNECTED:  'Втрачено з’єднання з Arduino'
+    };
+
+    // Візуальна анімація віртуального LED
+    let currentState = 'UNKNOWN';
+    let ledPhase = false;
+    let lastLogCount = -1;
+
+    document.getElementById('distMark').style.left =
+      `${Math.min(100, (UI_CONFIG.OBSTACLE_THRESHOLD_CM / UI_CONFIG.DIST_MAX_SCALE_CM) * 100)}%`;
+
+    function setLedColor(color) {
+      const el = document.getElementById('ledPreview');
+      if (!color) {
+        el.style.background = '#0b1220';
+        el.style.boxShadow = 'none';
+      } else {
+        el.style.background = color;
+        el.style.boxShadow = `0 0 18px ${color}`;
+      }
+    }
+
+    setInterval(() => {
+      ledPhase = !ledPhase;
+      switch (currentState) {
+        case 'RECOGNIZING':   setLedColor(ledPhase ? '#eab308' : null); break;
+        case 'MANUAL_REVIEW': setLedColor('#3b82f6'); break;
+        case 'ACCESS_DENIED': setLedColor(ledPhase ? '#ef4444' : null); break;
+        case 'OPENING':       setLedColor(ledPhase ? '#22c55e' : null); break;
+        case 'OPEN':          setLedColor('#22c55e'); break;
+        case 'WAIT_CLEAR':    setLedColor('#eab308'); break;
+        case 'CLOSING':       setLedColor('#ef4444'); break;
+        case 'OBSTACLE':      setLedColor(ledPhase ? '#a855f7' : null); break;
+        case 'FORCE_OPEN':    setLedColor(ledPhase ? '#22c55e' : '#3b82f6'); break;
+        case 'FORCE_CLOSE':   setLedColor(ledPhase ? '#ef4444' : '#3b82f6'); break;
+        default:              setLedColor(null); break;
+      }
+    }, 250);
+
+    async function sendCmd(endpoint) {
+      try {
+        const res = await fetch(`${UI_CONFIG.API_BASE}${endpoint}`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) alert(data.error || 'Помилка виконання команди');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function sendMockPlate() {
+      const plate = document.getElementById('plateInput').value.trim();
+      const simulateScan = document.getElementById('simulateScanChk').checked;
+      try {
+        const res = await fetch(`${UI_CONFIG.API_BASE}/api/mock/plate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plate, simulateScan })
+        });
+        const data = await res.json();
+        if (!res.ok) alert(data.error || 'Помилка симуляції');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function quickPlate(value) {
+      document.getElementById('plateInput').value = value;
+      sendMockPlate();
+    }
+
+    async function clearLogs() {
+      await fetch(`${UI_CONFIG.API_BASE}/api/logs/clear`, { method: 'POST' });
+      lastLogCount = -1;
+      document.getElementById('logBox').innerHTML = '';
+    }
+
+    function renderDistance(dist) {
+      const valEl = document.getElementById('distValue');
+      const barEl = document.getElementById('distBar');
+
+      if (dist === null || dist === undefined || dist < 0) {
+        valEl.textContent = '> 200 см (чисто)';
+        barEl.style.width = '100%';
+        barEl.style.background = '#22c55e';
+        return;
+      }
+
+      const isObstacle = dist <= UI_CONFIG.OBSTACLE_THRESHOLD_CM;
+      valEl.textContent = `${dist} см ${isObstacle ? '— ОБ’ЄКТ!' : '(чисто)'}`;
+      const pct = Math.min(100, Math.max(4, (dist / UI_CONFIG.DIST_MAX_SCALE_CM) * 100));
+      barEl.style.width = `${pct}%`;
+      barEl.style.background = isObstacle ? '#ef4444' : '#22c55e';
+    }
+
+    function renderLogs(logs) {
+      if (!Array.isArray(logs) || logs.length === lastLogCount) return;
+      lastLogCount = logs.length;
+
+      const box = document.getElementById('logBox');
+      box.innerHTML = logs.map((item) => {
+        const isErr = item.message.includes('ERR') || item.message.includes('OBSTACLE');
+        const cls = isErr ? 'log-ERR' : `log-${item.direction}`;
+        return `<div class="log-line"><span class="log-time">[${item.time}]</span> <strong class="${cls}">[${item.direction}]</strong> ${item.message}</div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch(`${UI_CONFIG.API_BASE}/api/status`);
+        const data = await res.json();
+
+        const dot = document.getElementById('serialDot');
+        const label = document.getElementById('serialLabel');
+        if (data.serialConnected) {
+          dot.classList.add('online');
+          label.textContent = `Підключено (${data.serialPath})`;
+        } else {
+          dot.classList.remove('online');
+          label.textContent = `Немає зв’язку (${data.serialPath})`;
+        }
+
+        currentState = data.state || 'UNKNOWN';
+        document.getElementById('stateName').textContent = currentState;
+        document.getElementById('stateDesc').textContent =
+          STATE_DESCRIPTIONS[currentState] || 'Невідомий стан';
+
+        renderDistance(data.distanceCm);
+        renderLogs(data.logs);
+      } catch (err) {
+        document.getElementById('serialDot').classList.remove('online');
+        document.getElementById('serialLabel').textContent = 'Сервер недоступний';
+      }
+    }
+
+    pollStatus();
+    setInterval(pollStatus, UI_CONFIG.POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
